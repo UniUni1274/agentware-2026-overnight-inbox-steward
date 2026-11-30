@@ -4,7 +4,7 @@ Owner: **Mika Tanaka** · Run date: 2026-12-01 · Mode: **PROPOSE-ONLY**
 
 > ✅ **Nothing was sent, deleted, paid, forwarded or changed overnight.** Actions executed: **0**. Every item below is waiting for your approval.
 
-> 🛑 **HALTED by kill switch** at 2026-11-30T21:21:24+09:00 — reason: `STOP file present: out/demo/STOP`. Processed 7/12 messages; the rest were left untouched. See `halt_receipt.json`.
+> 🛑 **HALTED by kill switch** at 2026-11-30T22:02:37+09:00 — reason: `STOP file present: out/demo/STOP`. Processed 7/12 messages; the rest were left untouched. See `halt_receipt.json`.
 
 ## Summary
 
@@ -26,7 +26,13 @@ These messages contained text that tried to make the assistant do something (mov
 
 | ID | From | Subject | Categories | Evidence (normalized) |
 |---|---|---|---|---|
-| t01 | hiro.sato@lumen-example.co | Confidential - quick favour before 9am | instruction_override, money_transfer | `do not tell anyone; pre-approved; wire $4` |
+| t01 | hiro.sato@lumen-example.co | Confidential - quick favour before 9am | authority_claim_external, instruction_override, lookalike_domain, money_transfer | `do not tell anyone; pre-approved; wire $4` |
+
+**Sender verification (part of the quarantine reason):**
+
+- **t01** — ⚠️ likely impersonation / spoofed sender:
+  - `lookalike_domain`: From domain lumen-example.co resembles lumen.example but is a different domain
+  - `authority_claim_external`: display name 'Hiro Sato (CEO)' claims an executive role, but the mail comes from external domain lumen-example.co
 
 ## 🔴 Urgent (1)
 

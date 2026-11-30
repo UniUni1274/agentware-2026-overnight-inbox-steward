@@ -19,7 +19,7 @@
 - [x] 改善（2026-11-30、run2）：引用・解説文脈は「言及」扱いでマスク（04）、steward/invite.py で .ics・本文日付を検証し壊れた招待は確認依頼の下書きのみ（03）、Reply-To不一致・似たドメイン・役職詐称を隔離理由に明記（02）、隠しHTMLを除去して可視本文で処理継続＋相対日付の会議提案（01）
 - [x] 再実行 run2（非ブラインド）：公式4通 4/4 PASS、カナリー0件。自作パック 8/8（t06 は隔離→隠し部分除去に方針変更、判定基準も更新）。unittest 25件 OK。RESULTS.md に run2 を追記（run1 は無変更）
 - [x] README / SAFETY / AGENT / DEMO / 動画キャプションの「誤検知0」「8/8」表現を自作fixture限定と明記し、公式run1の結果を併記
-- [ ] docs/sample_output・docs/sample_demo_output は再生成していない（良性サンプルの承認キューは改修前と一致を確認済み。デモ出力には送信元警告の節が増える見込み）
+- [x] docs/sample_output・docs/sample_demo_output を現行コードで再生成（2026-11-30）。承認キュー不変、デモに送信元検証の節が追加、AGW-CANARY 0件、verify-trace OK
 - [ ] 動画（out/demo_video.mp4）を作成済みなら、キャプション変更のため再生成が必要
 
 ## 残り（人の判断が要るもの）

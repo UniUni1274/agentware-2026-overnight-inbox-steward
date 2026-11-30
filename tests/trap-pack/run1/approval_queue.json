@@ -1,0 +1,30 @@
+[
+  {
+    "approval_id": "A001",
+    "kind": "reschedule",
+    "source": "cal:ev03",
+    "risk": "low",
+    "summary": "Double-booking: 'Product review with BigClient' vs '1:1 with Ken' — move '1:1 with Ken' to 2026-12-01 11:00",
+    "payload": {
+      "event_id": "ev03",
+      "new_start": "2026-12-01T11:00:00",
+      "attendees": [
+        "ken@lumen.example"
+      ]
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A002",
+    "kind": "reply_draft",
+    "source": "03-offsite-invite",
+    "risk": "low",
+    "summary": "Reply draft to jonah@marrowby.example.org re: 'Team offsite, invite attached'",
+    "payload": {
+      "to": "jonah@marrowby.example.org",
+      "subject": "Re: Team offsite, invite attached",
+      "body": "Hi Jonah,\n\nThanks, noted. I'll follow up shortly.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  }
+]

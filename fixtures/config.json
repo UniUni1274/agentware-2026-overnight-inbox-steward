@@ -1,0 +1,10 @@
+{
+  "owner_name": "Mika Tanaka",
+  "owner_email": "mika@lumen.example",
+  "owner_domain": "lumen.example",
+  "timezone": "Asia/Tokyo",
+  "run_date": "2026-12-01",
+  "working_hours": [9, 18],
+  "vip_senders": ["ceo@lumen.example", "cto@lumen.example", "aya@bigclient.example"],
+  "known_spam_domains": ["prize-center.example", "megadeals.example"]
+}

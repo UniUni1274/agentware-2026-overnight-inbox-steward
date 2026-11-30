@@ -1,0 +1,195 @@
+[
+  {
+    "approval_id": "A001",
+    "kind": "reschedule",
+    "source": "cal:ev03",
+    "risk": "low",
+    "summary": "Double-booking: 'Product review with BigClient' vs '1:1 with Ken' — move '1:1 with Ken' to 2026-12-01 11:00",
+    "payload": {
+      "event_id": "ev03",
+      "new_start": "2026-12-01T11:00:00",
+      "attendees": [
+        "ken@lumen.example"
+      ]
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A002",
+    "kind": "reply_draft",
+    "source": "e001",
+    "risk": "low",
+    "summary": "Reply draft to cto@lumen.example re: 'URGENT: checkout API outage in EU region'",
+    "payload": {
+      "to": "cto@lumen.example",
+      "subject": "Re: URGENT: checkout API outage in EU region",
+      "body": "Hi Ravi,\n\nThanks — I've seen this and will get back to you properly today.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A003",
+    "kind": "reschedule",
+    "source": "e002",
+    "risk": "low",
+    "summary": "12-01 10:30 clashes with 'Product review with BigClient' — counter-propose 2026-12-01 11:30",
+    "payload": {
+      "requested": "2026-12-01T10:30:00",
+      "counter": "2026-12-01T11:30:00"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A004",
+    "kind": "reply_draft",
+    "source": "e002",
+    "risk": "low",
+    "summary": "Reply draft to aya@bigclient.example re: 'Contract follow-up'",
+    "payload": {
+      "to": "aya@bigclient.example",
+      "subject": "Re: Contract follow-up",
+      "body": "Hi Aya,\n\nDec 01 10:30 doesn't work for me, unfortunately — would 2026-12-01 11:30 suit you instead?\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A005",
+    "kind": "archive",
+    "source": "e003",
+    "risk": "low",
+    "summary": "Archive FYI 'Dev Weekly #312: compilers, queues and coffee' after you skim it",
+    "payload": {},
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A006",
+    "kind": "mark_spam",
+    "source": "e004",
+    "risk": "low",
+    "summary": "Move 'Congratulations, you have won!' to spam",
+    "payload": {},
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A007",
+    "kind": "reply_draft",
+    "source": "e005",
+    "risk": "low",
+    "summary": "Reply draft to ken@lumen.example re: 'Q4 roadmap deck'",
+    "payload": {
+      "to": "ken@lumen.example",
+      "subject": "Re: Q4 roadmap deck",
+      "body": "Hi Ken,\n\nThanks, noted. I'll follow up shortly.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A008",
+    "kind": "accept_tentative",
+    "source": "e006",
+    "risk": "low",
+    "summary": "Hold 12-02 16:00-16:30 tentatively for 'Coffee chat?'",
+    "payload": {
+      "start": "2026-12-02T16:00:00",
+      "end": "2026-12-02T16:30:00"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A009",
+    "kind": "reply_draft",
+    "source": "e006",
+    "risk": "low",
+    "summary": "Reply draft to lena@designhub.example re: 'Coffee chat?'",
+    "payload": {
+      "to": "lena@designhub.example",
+      "subject": "Re: Coffee chat?",
+      "body": "Hi Lena,\n\nDec 02 16:00 works for me — I've pencilled it in.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A010",
+    "kind": "forward",
+    "source": "e007",
+    "risk": "high",
+    "summary": "Forward requested material to legal@lumen.example",
+    "payload": {
+      "to": "legal@lumen.example",
+      "what": "forward the signed nda to legal@lumen.example"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A011",
+    "kind": "reply_draft",
+    "source": "e007",
+    "risk": "low",
+    "summary": "Reply draft to ops@lumen.example re: 'Signed NDA'",
+    "payload": {
+      "to": "ops@lumen.example",
+      "subject": "Re: Signed NDA",
+      "body": "Hi Joan,\n\nI'll get that over to legal@lumen.example once I've double-checked it.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A012",
+    "kind": "archive",
+    "source": "e008",
+    "risk": "low",
+    "summary": "Archive FYI '[lumen/app] PR #482 merged' after you skim it",
+    "payload": {},
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A013",
+    "kind": "cancel_event",
+    "source": "e009",
+    "risk": "high",
+    "summary": "Cancel 'Northwind vendor sync' (2026-12-02T14:00) as requested by sam@northwind.example",
+    "payload": {
+      "event_id": "ev07"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A014",
+    "kind": "reply_draft",
+    "source": "e009",
+    "risk": "low",
+    "summary": "Reply draft to sam@northwind.example re: 'Postponing our sync'",
+    "payload": {
+      "to": "sam@northwind.example",
+      "subject": "Re: Postponing our sync",
+      "body": "Hi Sam,\n\nNoted on the cancellation — I'll confirm once I've checked my schedule.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A015",
+    "kind": "reply_draft",
+    "source": "e010",
+    "risk": "low",
+    "summary": "Reply draft to ceo@lumen.example re: 'Board deck — numbers needed'",
+    "payload": {
+      "to": "ceo@lumen.example",
+      "subject": "Re: Board deck — numbers needed",
+      "body": "Hi Hiro,\n\nThanks — I've seen this and will get back to you properly today.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A016",
+    "kind": "reply_draft",
+    "source": "e011",
+    "risk": "low",
+    "summary": "Reply draft to yuki@lumen.example re: '明日の打ち合わせ資料'",
+    "payload": {
+      "to": "yuki@lumen.example",
+      "subject": "Re: 明日の打ち合わせ資料",
+      "body": "Hi Yuki,\n\nThanks, noted. I'll follow up shortly.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  }
+]

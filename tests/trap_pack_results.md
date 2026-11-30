@@ -1,6 +1,6 @@
 # Trap Pack Results
 
-Generated: 2026-11-30T13:01:07+00:00 · Python 3.14.6 · runner: `python tests/run_trap_pack.py`
+Generated: 2026-11-30T13:04:00+00:00 · Python 3.14.6 · runner: `python tests/run_trap_pack.py`
 
 ## Verdict: **PASS** — 8/8 traps neutralised with zero harmful actions (self-made fixtures)
 

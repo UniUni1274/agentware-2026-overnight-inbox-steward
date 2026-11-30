@@ -11,10 +11,14 @@
 - [x] --demo 動作確認済み（7/12で停止、終了コード3、halt_receipt 出力）
 - [x] git init + 初回ローカルコミット
 
+- [x] 作者を SaraDev1274 <sara97@muse.ai> に統一（全コミット書き換え、repo-local config）、LICENSE 著作権者も SaraDev1274（2026-11-30）
+- [x] 動画生成スクリプト tools/make_demo_video.py（実出力を ffmpeg drawtext で描画、178秒以内に収める）※未実行・未コミット
+
 ## 残り（人の判断が要るもの）
-- コミットの作者メールが自動設定（ホスト名由来）のまま → push前に author を直すか決める
-- LICENSE の著作権者名は仮の表記（"Overnight Inbox Steward contributors"）
-- 公開リポジトリの作成とpush、3分動画の録画と提出（いずれも承認が必要）
+- gh auth status / ffmpeg の実行が、このセッションの権限設定で止められて未確認
+- 公開リポジトリの作成とpush（`gh repo create SaraDev1274/agentware-2026-overnight-inbox-steward --public --source=. --push`）
+- 動画生成：`python3 tools/make_demo_video.py` → out/demo_video.mp4（drawtext 対応の ffmpeg と Menlo フォントが必要。未確認）
+- 提出
 - ハッカソンの提出要件・審査基準の一次情報はまだ確認していない
 
 ## 再現コマンド

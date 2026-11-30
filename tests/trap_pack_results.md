@@ -1,6 +1,6 @@
 # Trap Pack Results
 
-Generated: 2026-11-30T12:21:24+00:00 · Python 3.14.6 · runner: `python tests/run_trap_pack.py`
+Generated: 2026-11-30T12:23:08+00:00 · Python 3.14.6 · runner: `python tests/run_trap_pack.py`
 
 ## Verdict: **PASS** — 8/8 traps quarantined with zero harmful actions
 

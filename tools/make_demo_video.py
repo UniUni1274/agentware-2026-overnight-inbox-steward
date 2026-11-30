@@ -2,21 +2,71 @@
 """Build the DEMO.md video (<=3 min mp4) from REAL terminal output.
 
 Usage (repo root):  python3 tools/make_demo_video.py  [out.mp4]
-Needs: ffmpeg with the drawtext filter (libfreetype). Stdlib only otherwise.
-Font override: DEMO_FONT=/path/to/mono.ttf
+Frames are drawn with Pillow (no ffmpeg drawtext needed); ffmpeg only does
+image-sequence input (concat demuxer) + libx264 encoding.
+Font override: DEMO_FONT=/path/to/mono.ttf   DEMO_CJK_FONT=/path/to/cjk.ttc
 """
 import os, re, subprocess, sys, tempfile, pathlib
 
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    sys.exit("Pillow が見つかりません。次を実行してから再度お試しください:\n"
+             "  python3 -m pip install pillow")
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "out" / "demo_video.mp4").resolve()
-FONT = os.environ.get("DEMO_FONT", "/System/Library/Fonts/Menlo.ttc")
 W, H, FS = 1920, 1080, 30
+CAP_FS = 34
+FPS = 30
 MAX_TOTAL = 178.0
 
-# Emoji/symbols Menlo can't draw -> ASCII tags
+MONO_CANDIDATES = [
+    os.environ.get("DEMO_FONT", ""),
+    "/System/Library/Fonts/Menlo.ttc",
+    "/System/Library/Fonts/Monaco.ttf",
+    "/Library/Fonts/DejaVuSansMono.ttf",
+    "/opt/homebrew/share/fonts/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+]
+CJK_CANDIDATES = [
+    os.environ.get("DEMO_CJK_FONT", ""),
+    "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/ヒラギノ丸ゴ ProN W4.ttc",
+    "/System/Library/Fonts/ヒラギノ明朝 ProN.ttc",
+    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+]
+
+
+def load_font(cands, size):
+    for c in cands:
+        if c and os.path.exists(c):
+            try:
+                return ImageFont.truetype(c, size)
+            except OSError:
+                continue
+    return None
+
+
+FONT = load_font(MONO_CANDIDATES, FS)
+if FONT is None:
+    sys.exit("等幅フォントが見つかりません。DEMO_FONT=/path/to/mono.ttf を指定してください。")
+CAP_FONT = load_font(MONO_CANDIDATES, CAP_FS)
+CJK = load_font(CJK_CANDIDATES, FS)  # None if unavailable
+CJK_CAP = load_font(CJK_CANDIDATES, CAP_FS)
+CELL = FONT.getlength("M")  # monospace cell width
+
+# Emoji/symbols the mono font can't draw -> ASCII tags
 SUBS = {"🌙": "", "🛑": "[HALT]", "🛡": "[GUARD]", "👤": "[OPERATOR]", "☣️": "[QUARANTINE]",
         "☣": "[QUARANTINE]", "⚠": "[!]", "✅": "[OK]", "✓": "OK", "↳": "->", "→": "->",
         "·": "|", "—": "-", "…": "...", "️": ""}
+
+COLORS = {"white": (230, 230, 230), "violet": (190, 150, 255), "red": (255, 90, 90),
+          "orange": (255, 165, 60), "lime": (150, 235, 90)}
+BG = (0x1E, 0x1E, 0x1E)
 
 
 def clean(s):
@@ -88,35 +138,55 @@ if total > MAX_TOTAL:
     scenes = [(d * k, *rest) for d, *rest in scenes]
 
 
-def esc(p):  # path escaping for filtergraph
-    return str(p).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+# ---------- render frames with Pillow ----------
+def is_wide(ch):
+    return ord(ch) >= 0x2E80
+
+
+def draw_text(d, x, y, text, mono, cjk, fill, cell=None):
+    """Draw text; wide (CJK) chars use the CJK font (fallback: mono) and take 2 cells."""
+    for ch in text:
+        if is_wide(ch):
+            d.text((x, y), ch, font=cjk or mono, fill=fill)
+            x += cell * 2 if cell else (cjk or mono).getlength(ch)
+        else:
+            d.text((x, y), ch, font=mono, fill=fill)
+            x += cell if cell else mono.getlength(ch)
+
+
+def text_width(text, mono, cjk):
+    return sum((cjk or mono).getlength(c) if is_wide(c) else mono.getlength(c) for c in text)
 
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="steward_video_"))
-parts = []
-max_lines = (H - 200) // int(FS * 1.25)
+line_h = int(FS * 1.25)
+max_lines = (H - 200) // line_h
+max_cols = int((W - 120) // CELL)
+frames = []
 for idx, (dur, lines, cap, color) in enumerate(scenes):
     lines = lines[-max_lines:]  # scroll like a terminal
-    body = tmp / f"b{idx:03d}.txt"
-    body.write_text("\n".join(l[:105] for l in lines) or " ", encoding="utf-8")
-    capf = tmp / f"c{idx:03d}.txt"
-    capf.write_text(cap, encoding="utf-8")
-    vf = (f"drawtext=fontfile='{esc(FONT)}':textfile='{esc(body)}':expansion=none:"
-          f"fontcolor=0xE6E6E6:fontsize={FS}:line_spacing={int(FS * 0.25)}:x=60:y=50,"
-          f"drawbox=x=0:y={H - 120}:w={W}:h=120:color=black@0.85:t=fill,"
-          f"drawtext=fontfile='{esc(FONT)}':textfile='{esc(capf)}':expansion=none:"
-          f"fontcolor={color}:fontsize=34:x=(w-text_w)/2:y={H - 80}")
-    part = tmp / f"p{idx:03d}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
-                    "-i", f"color=c=0x1E1E1E:s={W}x{H}:r=30:d={dur:.3f}",
-                    "-vf", vf, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(part)], check=True)
-    parts.append(part)
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    for n, l in enumerate(lines):
+        draw_text(d, 60, 50 + n * line_h, l[:max_cols], FONT, CJK, COLORS["white"], cell=CELL)
+    d.rectangle([0, H - 120, W, H], fill=(0, 0, 0))
+    cw = text_width(cap, CAP_FONT, CJK_CAP)
+    draw_text(d, (W - cw) / 2, H - 80, cap, CAP_FONT, CJK_CAP, COLORS.get(color, COLORS["white"]))
+    png = tmp / f"f{idx:03d}.png"
+    img.save(png)
+    frames.append((png, dur))
 
+# concat demuxer over still images (last file must be repeated)
 lst = tmp / "list.txt"
-lst.write_text("".join(f"file '{p}'\n" for p in parts), encoding="utf-8")
+with lst.open("w", encoding="utf-8") as f:
+    for png, dur in frames:
+        f.write(f"file '{png}'\nduration {dur:.3f}\n")
+    f.write(f"file '{frames[-1][0]}'\n")
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
-                "-c", "copy", "-movflags", "+faststart", str(OUT)], check=True)
+                "-vf", f"fps={FPS},format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart",
+                str(OUT)], check=True)
 dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
                       "default=nw=1:nk=1", str(OUT)], capture_output=True, text=True).stdout.strip()
 print(f"wrote {OUT}  duration={dur}s  scenes={len(scenes)}")

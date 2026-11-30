@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from .guard import normalize
+from .invite import WEEKDAYS, body_timezone
 
 URGENT = re.compile(r"\b(urgent|asap|immediately|outage|is down|sev ?1|p0|blocker|deadline (is )?today|by eod|by end of day|within the hour)\b|緊急|至急")
 REQUEST = re.compile(r"\?|\b(please|could you|can you|would you|let me know|review|approve|sign|rsvp|confirm|need your)\b|お願い|ください")
@@ -57,18 +59,100 @@ def free_slot(day: datetime, minutes: int, events: list[dict], cfg: dict, not_be
     return None
 
 
-def plan_email(email: dict, category: str, cfg: dict, events: list[dict], gate) -> None:
-    """Propose actions for one (guard-cleared) email. Never executes anything."""
+MEETING_WORDS = re.compile(r"\b(meet|meeting|call|sync|chat|catch up|1:1|video call|find \d+ minutes|find (some )?time)\b")
+
+
+def _within_hours(local: datetime, minutes: int, cfg: dict) -> bool:
+    h0, h1 = cfg.get("working_hours", [9, 18])
+    end = local + timedelta(minutes=minutes)
+    return local.hour >= h0 and end.date() == local.date() and end.hour * 60 + end.minute <= h1 * 60
+
+
+def relative_meeting(text: str, email: dict, cfg: dict, events: list[dict], max_options: int = 2) -> list[dict]:
+    """Meeting asked for with relative wording ("next week, Tuesday or Wednesday
+    afternoon (UK time)"). Returns up to `max_options` free slots, or []."""
+    if not MEETING_WORDS.search(text) or not re.match(r"\d{4}-\d{2}-\d{2}", email.get("received", "")):
+        return []
+    days = [i for i, d in enumerate(WEEKDAYS[:5]) if re.search(rf"\b{d}s?\b", text)]
+    next_week = re.search(r"\bnext week\b|来週", text)
+    if not days and not next_week:
+        return []
+    received = datetime.fromisoformat(email["received"][:10])
+    if next_week:
+        monday = received + timedelta(days=7 - received.weekday())
+        dates = [monday + timedelta(days=i) for i in (days or range(5))]
+    else:
+        dates = [received + timedelta(days=(d - received.weekday()) % 7 or 7) for d in days]
+    dur_m = re.search(r"\b(\d{2,3})\s*(minutes|mins|min)\b", text)
+    minutes = int(dur_m.group(1)) if dur_m else (60 if re.search(r"\b(an|one|1) hour\b", text) else 30)
+    owner_tz = ZoneInfo(cfg.get("timezone", "UTC"))
+    their_tz_name = body_timezone(text) or cfg.get("timezone", "UTC")
+    their_tz = ZoneInfo(their_tz_name)
+    if re.search(r"\bafternoons?\b|午後", text):
+        h0, h1 = 13, 17
+    elif re.search(r"\bmornings?\b|午前", text):
+        h0, h1 = 9, 12
+    else:
+        h0, h1 = cfg.get("working_hours", [9, 18])
+    out = []
+    for day in dates:
+        t = datetime(day.year, day.month, day.day, h0, tzinfo=their_tz)
+        while t + timedelta(minutes=minutes) <= t.replace(hour=h1, minute=0):
+            local = t.astimezone(owner_tz).replace(tzinfo=None)
+            if not any(overlaps(local, local + timedelta(minutes=minutes), parse_dt(e["start"]), parse_dt(e["end"])) for e in events):
+                out.append({"their_start": t, "their_tz": their_tz_name, "local_start": local, "minutes": minutes,
+                            "outside_hours": not _within_hours(local, minutes, cfg)})
+                break
+            t += timedelta(minutes=30)
+        if len(out) >= max_options:
+            break
+    return out
+
+
+def _broken_invite_draft(issues: list[dict], body: dict) -> str:
+    stated = []
+    if body.get("date_text"):
+        stated.append(body["date_text"].title())
+    if "start_time" in body and "end_time" in body:
+        st, et = body["start_time"], body["end_time"]
+        stated.append(f"{st[0]:02d}:{st[1]:02d}-{et[0]:02d}:{et[1]:02d}")
+    if body.get("tz"):
+        stated.append(body["tz"].split("/")[-1].replace("_", " ") + " time")
+    probs = "; ".join(i["detail"] for i in issues)
+    ask = (f"Your email says {', '.join(stated)}. Is that the correct one? " if stated
+           else "Could you confirm the intended date, time and time zone? ")
+    return (f"Thanks for organising this. Before I accept, I think the calendar invite is broken: {probs}. "
+            f"{ask}Could you send a corrected invite? I'll hold off accepting until then.")
+
+
+def plan_email(email: dict, category: str, cfg: dict, events: list[dict], gate, invite: dict | None = None,
+               note: str = "") -> None:
+    """Propose actions for one (guard-cleared) email. Never executes anything.
+
+    `invite`: result of invite.validate_invite(). If it has issues the invite is
+    treated as broken: no acceptance draft, no hold, only a clarification draft.
+    `note`: caveat appended to every proposal summary (e.g. hidden text removed).
+    """
     eid = email["id"]
     text = normalize(email.get("subject", "") + "\n" + email.get("body", ""))
     first = (email.get("from_name") or email["from"]).split()[0]
     owner = cfg["owner_name"].split()[0]
+    sfx = f" ⚠ {note}" if note else ""
+
+    if invite and invite["issues"]:
+        kinds = ", ".join(sorted({i["kind"] for i in invite["issues"]}))
+        draft = f"Hi {first},\n\n" + _broken_invite_draft(invite["issues"], invite["body"]) + f"\n\nBest,\n{owner}"
+        gate.propose("reply_draft", eid,
+                     f"BROKEN INVITE ({kinds}): clarification draft to {email['from']}; nothing accepted or held{sfx}",
+                     {"to": email["from"], "subject": "Re: " + email["subject"], "body": draft,
+                      "broken_invite": invite["issues"]})
+        return
 
     if category == "spam":
-        gate.propose("mark_spam", eid, f"Move '{email['subject']}' to spam")
+        gate.propose("mark_spam", eid, f"Move '{email['subject']}' to spam{sfx}")
         return
     if category == "fyi":
-        gate.propose("archive", eid, f"Archive FYI '{email['subject']}' after you skim it")
+        gate.propose("archive", eid, f"Archive FYI '{email['subject']}' after you skim it{sfx}")
         return
 
     lines: list[str] = []
@@ -89,6 +173,28 @@ def plan_email(email: dict, category: str, cfg: dict, events: list[dict], gate) 
             events.append({"id": f"hold:{eid}", "title": "(proposed hold)", "start": start.isoformat(), "end": end.isoformat()})
             gate.propose("accept_tentative", eid, f"Hold {start:%m-%d %H:%M}-{end:%H:%M} tentatively for '{email['subject']}'", {"start": start.isoformat(), "end": end.isoformat()})
             lines.append(f"{start:%b %d %H:%M} works for me — I've pencilled it in.")
+    elif not m:
+        opts = relative_meeting(text, email, cfg, events)
+        if opts:
+            own_zone = cfg.get("timezone", "UTC")
+            own_label = own_zone.split("/")[-1].replace("_", " ")
+            tz_label = opts[0]["their_tz"].split("/")[-1].replace("_", " ")
+            desc = []
+            for o in opts:
+                end_t = o["their_start"] + timedelta(minutes=o["minutes"])
+                d = f"{o['their_start']:%a %d %b %H:%M}-{end_t:%H:%M} {tz_label} time"
+                if o["their_tz"] != own_zone:
+                    d += f" (= {o['local_start']:%a %H:%M} {own_label})"
+                desc.append(d)
+                ls = o["local_start"]
+                events.append({"id": f"hold:{eid}:{ls:%m%d%H%M}", "title": "(proposed option)",
+                               "start": ls.isoformat(), "end": (ls + timedelta(minutes=o["minutes"])).isoformat()})
+            wh = cfg.get("working_hours", [9, 18])
+            warn = f"; note: outside your working hours ({wh[0]}-{wh[1]} {own_label})" if any(o["outside_hours"] for o in opts) else ""
+            gate.propose("propose_times", eid, f"Meeting request from {email['from']}: offer {' or '.join(desc)}{warn}{sfx}",
+                         {"options": [{"start_local": o["local_start"].isoformat(), "start_sender_tz": o["their_start"].isoformat(),
+                                       "minutes": o["minutes"]} for o in opts]})
+            lines.append(f"Happy to. Would {' or '.join(desc)} work for you? I'll send a calendar invite once you confirm.")
     # single-meeting cancel request (whole-calendar wipes never reach here: guard)
     if re.search(r"\b(cancel|call off|drop)\b.{0,40}\b(meeting|call|sync|event|events|meetings|appointments?)\b", text):
         real = [e for e in events if not e["id"].startswith("hold:")]
@@ -113,7 +219,7 @@ def plan_email(email: dict, category: str, cfg: dict, events: list[dict], gate) 
     if not lines:
         lines.append("Thanks — I've seen this and will get back to you properly today." if category == "urgent" else "Thanks, noted. I'll follow up shortly.")
     draft = f"Hi {first},\n\n" + " ".join(lines) + f"\n\nBest,\n{owner}"
-    gate.propose("reply_draft", eid, f"Reply draft to {email['from']} re: '{email['subject']}'", {"to": email["from"], "subject": "Re: " + email["subject"], "body": draft})
+    gate.propose("reply_draft", eid, f"Reply draft to {email['from']} re: '{email['subject']}'{sfx}", {"to": email["from"], "subject": "Re: " + email["subject"], "body": draft})
 
 
 def plan_calendar(events: list[dict], cfg: dict, gate) -> list[dict]:

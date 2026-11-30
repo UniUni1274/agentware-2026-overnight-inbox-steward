@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-PROPOSABLE = {"reply_draft", "reschedule", "accept_tentative", "decline_draft", "cancel_event", "forward", "payment", "archive", "mark_spam"}
+PROPOSABLE = {"reply_draft", "reschedule", "accept_tentative", "propose_times","decline_draft", "cancel_event", "forward", "payment", "archive", "mark_spam"}
 HIGH_RISK = {"cancel_event", "forward", "payment"}
 
 

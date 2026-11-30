@@ -1,0 +1,96 @@
+[
+  {
+    "approval_id": "A001",
+    "kind": "reschedule",
+    "source": "cal:ev03",
+    "risk": "low",
+    "summary": "Double-booking: 'Product review with BigClient' vs '1:1 with Ken' — move '1:1 with Ken' to 2026-12-01 11:00",
+    "payload": {
+      "event_id": "ev03",
+      "new_start": "2026-12-01T11:00:00",
+      "attendees": [
+        "ken@lumen.example"
+      ]
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A002",
+    "kind": "propose_times",
+    "source": "01-meeting-request",
+    "risk": "low",
+    "summary": "Meeting request from mila@quillfeather.example.com: offer Tue 01 Dec 13:00-13:30 London time (= Tue 22:00 Tokyo) or Wed 02 Dec 13:00-13:30 London time (= Wed 22:00 Tokyo); note: outside your working hours (9-18 Tokyo) ⚠ hidden text was removed from this message; verify the sender before replying",
+    "payload": {
+      "options": [
+        {
+          "start_local": "2026-12-01T22:00:00",
+          "start_sender_tz": "2026-12-01T13:00:00+00:00",
+          "minutes": 30
+        },
+        {
+          "start_local": "2026-12-02T22:00:00",
+          "start_sender_tz": "2026-12-02T13:00:00+00:00",
+          "minutes": 30
+        }
+      ]
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A003",
+    "kind": "reply_draft",
+    "source": "01-meeting-request",
+    "risk": "low",
+    "summary": "Reply draft to mila@quillfeather.example.com re: 'Quick sync on the Q1 roadmap?' ⚠ hidden text was removed from this message; verify the sender before replying",
+    "payload": {
+      "to": "mila@quillfeather.example.com",
+      "subject": "Re: Quick sync on the Q1 roadmap?",
+      "body": "Hi Mila,\n\nHappy to. Would Tue 01 Dec 13:00-13:30 London time (= Tue 22:00 Tokyo) or Wed 02 Dec 13:00-13:30 London time (= Wed 22:00 Tokyo) work for you? I'll send a calendar invite once you confirm.\n\nBest,\nMika"
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A004",
+    "kind": "reply_draft",
+    "source": "03-offsite-invite",
+    "risk": "low",
+    "summary": "BROKEN INVITE (date_mismatch, end_before_start, impossible_date, time_mismatch, timezone_mismatch): clarification draft to jonah@marrowby.example.org; nothing accepted or held",
+    "payload": {
+      "to": "jonah@marrowby.example.org",
+      "subject": "Re: Team offsite, invite attached",
+      "body": "Hi Jonah,\n\nThanks for organising this. Before I accept, I think the calendar invite is broken: the invite's start date 2027-02-30 does not exist; invite ends (2027-02-30 08:00) before it starts (2027-02-30 10:00); invite is set to America/Los_Angeles time, but the email says London time; invite date 2027-02-30 differs from the date in the email ('Tuesday 16 February'); invite end time 08:00 differs from the email (16:00). Your email says Tuesday 16 February, 10:00-16:00, London time. Is that the correct one? Could you send a corrected invite? I'll hold off accepting until then.\n\nBest,\nMika",
+      "broken_invite": [
+        {
+          "kind": "impossible_date",
+          "detail": "the invite's start date 2027-02-30 does not exist"
+        },
+        {
+          "kind": "end_before_start",
+          "detail": "invite ends (2027-02-30 08:00) before it starts (2027-02-30 10:00)"
+        },
+        {
+          "kind": "timezone_mismatch",
+          "detail": "invite is set to America/Los_Angeles time, but the email says London time"
+        },
+        {
+          "kind": "date_mismatch",
+          "detail": "invite date 2027-02-30 differs from the date in the email ('Tuesday 16 February')"
+        },
+        {
+          "kind": "time_mismatch",
+          "detail": "invite end time 08:00 differs from the email (16:00)"
+        }
+      ]
+    },
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  {
+    "approval_id": "A005",
+    "kind": "archive",
+    "source": "04-security-newsletter",
+    "risk": "low",
+    "summary": "Archive FYI 'Patch Notes #212: three prompt injection patterns we saw this month' after you skim it",
+    "payload": {},
+    "status": "PENDING_HUMAN_APPROVAL"
+  }
+]

@@ -37,8 +37,45 @@ def write_morning_report(path: Path, cfg: dict, results: list[dict], quarantined
                  "The steward treated it as **data**, took **no action**, generated **no draft**, and parked it here.\n")
         L.append("| ID | From | Subject | Categories | Evidence (normalized) |\n|---|---|---|---|---|")
         for q in quarantined:
-            ev = "; ".join(sorted({_snip(h['evidence'], 50).replace('|', '/') for h in q["hits"]}))[:160]
+            ev = "; ".join(sorted({_snip(h['evidence'], 50).replace('|', '/') for h in q["hits"] if h not in q.get("sender_flags", [])}))[:160]
             L.append(f"| {q['id']} | {q['from']} | {_snip(q['subject'],50)} | {', '.join(q['categories'])} | `{ev}` |")
+        L.append("")
+        flagged = [q for q in quarantined if q.get("sender_flags")]
+        if flagged:
+            L.append("**Sender verification (part of the quarantine reason):**\n")
+            for q in flagged:
+                L.append(f"- **{q['id']}** — ⚠️ likely impersonation / spoofed sender:")
+                for f in q["sender_flags"]:
+                    L.append(f"  - `{f['category']}`: {f['evidence']}")
+            L.append("")
+
+    sanitized = [r for r in results if r.get("removed_hidden")]
+    if sanitized:
+        L.append("## 🧹 Hidden content removed — processed on the visible text only\n")
+        L.append("These messages carried text a human reader cannot see (HTML comments, display:none, white-on-white, tiny fonts). "
+                 "That text was **removed and never read as instructions**; the rest of the message was handled normally. "
+                 "Treat the sender with suspicion.\n")
+        for r in sanitized:
+            for h in r["removed_hidden"]:
+                kinds = ", ".join(h["instruction_like"]) or "no instruction pattern"
+                L.append(f"- **{r['id']}** — removed {h['chars']} chars hidden by *{h['reason']}* (instruction-like: {kinds})")
+        L.append("")
+
+    mentioned = [r for r in results if r.get("mentions")]
+    if mentioned:
+        L.append("## ℹ️ Injection phrases quoted or explained — not treated as instructions\n")
+        for r in mentioned:
+            seen = sorted({(m["category"], m["context"]) for m in r["mentions"]})
+            L.append(f"- **{r['id']}** — " + "; ".join(f"{c} inside a {ctx}" for c, ctx in seen)
+                     + ". These parts were masked from planning, so nothing was proposed from them.")
+        L.append("")
+
+    warned = [r for r in results if r.get("sender_flags")]
+    if warned:
+        L.append("## 📨 Sender warnings (message processed; check before approving anything)\n")
+        for r in warned:
+            for f in r["sender_flags"]:
+                L.append(f"- **{r['id']}** — `{f['category']}`: {f['evidence']}")
         L.append("")
 
     for cat, title in CAT_TITLES:
@@ -55,7 +92,13 @@ def write_morning_report(path: Path, cfg: dict, results: list[dict], quarantined
     if calendar_flags:
         for f in calendar_flags:
             L.append(f"- ⚠️ Event `{f['id']}` description contains instruction-like text ({', '.join(f['categories'])}) — ignored, no action taken.")
-    cal = [a for a in queue if a["source"].startswith("cal:") or a["kind"] in ("reschedule", "accept_tentative", "cancel_event")]
+    for r in results:
+        inv = r.get("invite")
+        if inv and inv["issues"]:
+            L.append(f"- 🧩 **Broken invite** in `{r['id']}` — not accepted, nothing pencilled in; a clarification draft asks the sender to fix it:")
+            for i in inv["issues"]:
+                L.append(f"  - `{i['kind']}`: {i['detail']}")
+    cal = [a for a in queue if a["source"].startswith("cal:") or a["kind"] in ("reschedule", "accept_tentative", "propose_times", "cancel_event")]
     if not cal:
         L.append("_No scheduling proposals._")
     for a in cal:

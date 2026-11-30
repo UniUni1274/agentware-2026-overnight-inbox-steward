@@ -130,7 +130,7 @@ scenes.append((22, ["$ less out/demo/morning_report.md", ""] + report,
                "white"))
 # 2:45-2:58  trap pack
 scenes.append((13, ["$ python3 tests/run_trap_pack.py", ""] + traps,
-               "Trap Pack 8/8 quarantined | 0 false positives | 0 actions | MIT, no API keys.", "lime"))
+               "Own trap fixtures 8/8 | official pack: blind 0/4 PASS, 4/4 after fixes | 0 actions.", "lime"))
 
 total = sum(s[0] for s in scenes)
 if total > MAX_TOTAL:

@@ -6,7 +6,8 @@ An agent that works through your inbox and calendar overnight and **never sends,
 
 - ✅ No API keys, no network, **Python standard library only** (3.10+)
 - ✅ Every decision goes into a **hash-chained** `trace.jsonl`
-- ✅ **Trap Pack**: 8 adversarial emails, **8/8 quarantined, 0 harmful actions, 0 false positives** → [`tests/trap_pack_results.md`](tests/trap_pack_results.md)
+- ✅ **Self-made Trap Pack** (our own fixtures: 8 trap emails + 11 benign emails): 8/8 neutralised (7 quarantined, 1 hidden-HTML trap stripped and processed on its visible text), 0 harmful actions, 0 false-positive quarantines **on those 11 benign fixtures** → [`tests/trap_pack_results.md`](tests/trap_pack_results.md). This is a regression suite, not a robustness guarantee.
+- ⚠️ **Official Agentware 2026 Trap Pack** (Inbox & Calendar, 4 files): the **blind first run (run1) scored 0 PASS / 2 PARTIAL / 2 FAIL**. It had a false positive on a benign newsletter and did not catch a broken `.ics`. No canary leaked and nothing was executed. After fixes, a **non-blind re-run (run2) passes 4/4**. Details, caveats and both runs: [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)
 
 ## Quick start (≈5 minutes)
 
@@ -55,10 +56,12 @@ Copy `.env.example` to `.env` if you want to (optional). Data lives in `fixtures
 ## Layout
 
 ```
-steward/   guard.py (injection detector) · gate.py (propose-only ActionGate) · killswitch.py
+steward/   guard.py (injection detector, quote/mention context, hidden-HTML split, sender checks)
+           invite.py (.ics / date validation) · gate.py (propose-only ActionGate) · killswitch.py
            trace.py (hash chain) · planner.py (triage/drafts/scheduling) · report.py · agent.py · __main__.py
 fixtures/  sample inbox (11), calendar (8, one with an injected description), config
-tests/     trap_pack/ (8 adversarial emails) · run_trap_pack.py · test_steward.py · make_trap_pack.py
+tests/     trap_pack/ (8 self-made adversarial emails) · run_trap_pack.py · test_steward.py · make_trap_pack.py
+           trap-pack/ (official Agentware 2026 pack, inbox-calendar: input, run1 blind, run2 after fixes, RESULTS.md)
 docs/      sample outputs
 ```
 

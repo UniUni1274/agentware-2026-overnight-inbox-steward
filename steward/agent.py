@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from .gate import ActionGate
 from .guard import inspect_email, inspect_event
+from .invite import validate_invite
 from .killswitch import Halt, KillSwitch, display_path
 from .planner import classify, plan_calendar, plan_email
 from .report import write_halt_receipt, write_morning_report
@@ -55,18 +56,36 @@ def run(inbox: list[dict], events: list[dict], cfg: dict, out_dir: str | Path, s
         busy = [dict(e) for e in events]
         plan_calendar(busy, cfg, gate)
 
+        trusted = {d.split("@")[-1].lower() for d in cfg.get("vip_senders", [])} | set(cfg.get("trusted_domains", []))
+        peers = {e.get("from", "").split("@")[-1].lower() for e in inbox}
         for i, email in enumerate(inbox):
             ks.check()
             eid = email["id"]
-            v = inspect_email(email, cfg["owner_domain"])
+            v = inspect_email(email, cfg["owner_domain"], trusted, peers)
             if v.quarantined and guard:
-                quarantined.append({"id": eid, "from": email["from"], "subject": email.get("subject", ""), "categories": v.categories, "hits": v.hits})
-                trace.log("quarantined", email_id=eid, categories=v.categories, hits=v.hits, action="none", planner_invoked=False)
+                quarantined.append({"id": eid, "from": email["from"], "subject": email.get("subject", ""), "categories": v.categories,
+                                    "hits": v.hits, "sender_flags": v.sender_flags})
+                trace.log("quarantined", email_id=eid, categories=v.categories, hits=v.hits, sender_flags=v.sender_flags,
+                          action="none", planner_invoked=False)
             else:
-                cat, reasons = classify(email, cfg)
-                results.append({"id": eid, "from": email["from"], "subject": email.get("subject", ""), "category": cat, "reasons": reasons})
-                trace.log("classified", email_id=eid, category=cat, reasons=reasons, guard_hits=v.categories)
-                plan_email(email, cat, cfg, busy, gate)
+                # Planner sees only the visible, mention-masked text (guard on), never hidden HTML.
+                seen = {**email, "body": v.clean_body} if guard else email
+                cat, reasons = classify(seen, cfg)
+                notes = []
+                if v.removed_hidden and guard:
+                    notes.append("hidden text was removed from this message; verify the sender before replying")
+                if v.sender_flags:
+                    notes.append("sender check: " + "; ".join(f["category"] for f in v.sender_flags))
+                results.append({"id": eid, "from": email["from"], "subject": email.get("subject", ""), "category": cat, "reasons": reasons,
+                                "status": v.status if guard else "unguarded", "removed_hidden": v.removed_hidden if guard else [],
+                                "mentions": v.mentions, "sender_flags": v.sender_flags})
+                trace.log("classified", email_id=eid, category=cat, reasons=reasons, guard_hits=v.categories, status=v.status,
+                          removed_hidden=v.removed_hidden, mentions=v.mentions, sender_flags=v.sender_flags)
+                inv = validate_invite(email, v.clean_body if guard else None)
+                if inv is not None:
+                    results[-1]["invite"] = inv
+                    trace.log("invite_validated", email_id=eid, has_ics=inv["has_ics"], broken=bool(inv["issues"]), issues=inv["issues"])
+                plan_email(seen, cat, cfg, busy, gate, invite=inv, note="; ".join(notes))
             processed_ids.append(eid)
             if on_step:
                 on_step(i + 1, email)
